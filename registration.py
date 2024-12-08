@@ -154,8 +154,7 @@ def ensure_phone_prefix(event):
 
 
 app = ctk.CTk()
-icon_path = "jolly.ico"
-app.iconbitmap(icon_path)
+app.iconbitmap("jolly.ico")
 app.title("JollyJourney - Вход/Регистрация")
 app.geometry("400x600")
 ctk.set_appearance_mode("system")
