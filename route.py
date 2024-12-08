@@ -13,17 +13,6 @@ ctk.set_appearance_mode("system")
 conn = sqlite3.connect("tourist.db", check_same_thread=False)
 cursor = conn.cursor()
 
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS route (
-    id_route INTEGER PRIMARY KEY AUTOINCREMENT,
-    DT_depature DATETIME NOT NULL,
-    DT_arrival DATETIME NOT NULL,
-    distance INTEGER NOT NULL,
-    sum INTEGER NOT NULL,
-    CHECK(sum > 0));
-    """)
-conn.commit()
-
 hotel_var = ctk.StringVar()
 date_var = ctk.StringVar()
 time_var = ctk.StringVar()
