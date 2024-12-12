@@ -48,6 +48,9 @@ def update_air_combobox():
     company_label.configure(text=company_var)
     summa_var.set("")
 
+    get_air_hotel()
+    get_summa()
+
 
 def get_air_hotel():
     with open("selected_hotel.txt", "r", encoding="utf-8") as file:
@@ -69,7 +72,7 @@ def get_air_hotel():
 
     cursor.execute('SELECT id_distance FROM distance WHERE id_airport = ? AND id_city = ?', (airport_id[0], hotel_id[0]))
     distance = cursor.fetchone()
-    distance_var.set(distance[0])
+    distance_var.set(distance[0] if distance else "0")
 
     cursor.execute('SELECT time FROM distance WHERE id_airport = ? AND id_city = ?', (airport_id[0], hotel_id[0]))
     datetime_result = cursor.fetchone()
@@ -86,6 +89,12 @@ def get_air_hotel():
 
     current_time = time_var.get()  # Ожидается в формате "HH:MM"
     current_date = date_var.get()  # Ожидается в формате "YYYY-MM-DD"
+
+    if not current_time or not current_date:
+        print("Дата или время вылета не выбраны.")
+        sdate_var.set("Ошибка расчета")
+        stime_var.set("Ошибка расчета")
+        return None, None, None
 
     current_hours, current_minutes = map(int, current_time.split(":"))
 
@@ -108,6 +117,7 @@ def get_air_hotel():
     stime_label.configure(text=stime_var.get())
 
     print(f"Обновлено: Дата прибытия: {updated_date}, Время прибытия: {final_hours:02}:{final_minutes:02}")
+    get_summa()
     return updated_date, f"{final_hours:02}:{final_minutes:02}", travel_time
 
 
@@ -130,6 +140,7 @@ def create_calendar_button(master, date_var):
                 status_label.configure(text="Нельзя выбрать прошедшую дату.", text_color="coral3")
             else:
                 date_var.set(selected_date)
+                time_var.set("")
                 reset_arrival_datetime()
                 calendar_window.destroy()
 
@@ -193,12 +204,24 @@ def update_time_var(*args):
 
         if selected_datetime < datetime.now():
             time_var.set("")
-            status_label.configure(text="Нельзя выбрать прошедшее время.", text_color="coral3")
+            update_status_label("Нельзя выбрать прошедшую дату.", color="coral3")
         else:
             reset_arrival_datetime()
+            get_air_hotel()
     except ValueError:
         pass
 
+
+def on_date_change(*args):
+    time_var.set("")
+    reset_arrival_datetime()
+
+
+def update_status_label(message, color="black", timeout=3000):
+    status_label.configure(text=message, text_color=color)
+    app.after(timeout, lambda: status_label.configure(text=""))
+
+date_var.trace_add("write", on_date_change)
 time_var.trace_add("write", update_time_var)
 
 strip_frame = ctk.CTkFrame(master=app, fg_color="skyblue3", height=60)
@@ -267,17 +290,8 @@ sdt_label.pack(pady=10, side=ctk.TOP)
 scontrols_frame = ctk.CTkFrame(sdatetime_frame)
 scontrols_frame.pack(pady=10, fill='x')
 
-sdate_button = ctk.CTkButton(
-    scontrols_frame,
-    fg_color='skyblue3',
-    hover_color="skyblue4",
-    text="Обновить дату",
-    command=get_air_hotel,
-    font=("Arial", 14))
-sdate_button.pack(pady=10, side=ctk.LEFT, padx=(10, 5))
-
 sdate_label = ctk.CTkLabel(scontrols_frame, textvariable=sdate_var, font=("Arial", 12))
-sdate_label.pack(pady=10, side=ctk.LEFT, padx=(10, 5))
+sdate_label.pack(pady=10, side=ctk.LEFT, padx=(165, 5))
 
 stime_label = ctk.CTkLabel(scontrols_frame, textvariable=stime_var, font=("Arial", 12))
 stime_label.pack(pady=10, side=ctk.RIGHT, padx=(5, 85))
@@ -291,23 +305,12 @@ sum_label_text.pack(padx=50, pady=10, side=ctk.LEFT)
 sum_label = ctk.CTkLabel(sum_label_frame, textvariable=summa_var, font=("Arial", 12))
 sum_label.pack(padx=5, pady=10, side=ctk.LEFT)
 
-calculate_sum_button = ctk.CTkButton(sum_label_frame,
-    fg_color='skyblue3',
-    hover_color="skyblue4",
-    text="Рассчитать сумму",
-    command=get_summa,
-    width=200,
-    font=("Arial", 14))
-calculate_sum_button.pack(padx=50, pady=10, side=ctk.RIGHT)
-
-
 status_label = ctk.CTkLabel(app, text="", font=("Arial", 11))
 status_label.pack(pady=5)
 
 
 def database():
     try:
-        # Получение значений из переменных
         departure_dt = f"{date_var.get()} {time_var.get()}"
         arrival_dt = f"{sdate_var.get()} {stime_var.get()}"
         route_distance = int(distance_var.get())
@@ -316,7 +319,6 @@ def database():
         if route_distance <= 0 or route_sum <= 0:
             raise ValueError("Расстояние и сумма должны быть положительными числами.")
 
-        # Использование контекстного менеджера
         with conn:
             conn.execute("""
                     INSERT INTO route (DT_depature, DT_arrival, distance, sum)
@@ -336,30 +338,30 @@ def get_all():
     summa = summa_var.get()
     departure_datetime = datetime.strptime(f"{sdate_var.get()} {stime_var.get()}", "%Y-%m-%d %H:%M")
     if departure_datetime < datetime.now():
-        status_label.configure(text="Дата и время вылета не могут быть в прошлом.", text_color="coral3")
+        update_status_label("Дата и время вылета не могут быть в прошлом.", color="coral3")
         return
     if not sdate or not stime:
-        status_label.configure(text="Дата и время прилета не рассчитаны.", text_color="coral3")
+        update_status_label("Дата и время прилета не рассчитаны.", color="coral3")
         return
     if not summa or summa == "Ошибка расчета":
-        status_label.configure(text="Сумма не рассчитана.", text_color="coral3")
+        update_status_label("Сумма не рассчитана.", color="coral3")
         return
     if not date and not time and not air:
-        status_label.configure(text="Пожалуйста, выберите дату, время и аэропорт.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите дату, время и аэропорт.", color="coral3")
     elif not date and not time:
-        status_label.configure(text="Пожалуйста, выберите дату и время.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите дату и время.", color="coral3")
     elif not date and not air:
-        status_label.configure(text="Пожалуйста, выберите дату и аэропорт.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите дату и аэропорт.", color="coral3")
     elif not time and not air:
-        status_label.configure(text="Пожалуйста, выберите время и аэропорт.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите время и аэропорт.", color="coral3")
     elif not date:
-        status_label.configure(text="Пожалуйста, выберите дату.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите дату.", color="coral3")
     elif not time:
-        status_label.configure(text="Пожалуйста, выберите время.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите время.", color="coral3")
     elif not air:
-        status_label.configure(text="Пожалуйста, выберите аэропорт.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите аэропорт.", color="coral3")
     else:
-        status_label.configure(text="Все данные успешно выбраны", text_color="palegreen3")
+        update_status_label("Все данные успешно выбраны", color="palegreen3")
         app.after(1000, app.destroy)
 
 

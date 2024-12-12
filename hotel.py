@@ -83,6 +83,11 @@ def combined_update():
     update_hotel_combobox()
 
 
+def update_status_label(message, color="black", timeout=3000):
+    status_label.configure(text=message, text_color=color)
+    app.after(timeout, lambda: status_label.configure(text=""))
+
+
 country_var = ctk.StringVar()
 city_var = ctk.StringVar()
 hotel_var = ctk.StringVar()
@@ -149,13 +154,13 @@ def get_all():
     hotel = hotel_var.get()
 
     if not country and not city and not hotel:
-        status_label.configure(text="Пожалуйста, выберите страну, город и отель.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите страну, город и отель.", color="coral3")
     elif not city and not hotel:
-        status_label.configure(text="Пожалуйста, выберите город и отель.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите город и отель.", color="coral3")
     elif not hotel:
-        status_label.configure(text="Пожалуйста, выберите отель.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите отель.", color="coral3")
     else:
-        status_label.configure(text="Все данные успешно выбраны", text_color="palegreen3")
+        update_status_label("Все данные успешно выбраны", color="palegreen3")
         app.after(1000, app.destroy)
 
 
@@ -167,15 +172,18 @@ def save_hotel_selection():
 
 def save_sum_hotel():
     hotel = hotel_var.get()
-    cursor.execute(
-        "SELECT sum_in_day FROM hotel WHERE title_hotel = ?",
-        (hotel,))
-    sum = cursor.fetchone()
-    sum_var.set(sum[0])
+    if not hotel:
+        update_status_label("Пожалуйста, выберите отель.", color="coral3")
+        return
 
-    hotel_sum = sum_var.get()
-    with open("hotel_sum.txt", "w", encoding="utf-8") as file:
-        file.write(hotel_sum)
+    cursor.execute("SELECT sum_in_day FROM hotel WHERE title_hotel = ?", (hotel,))
+    sum = cursor.fetchone()
+    if sum:
+        sum_var.set(sum[0])
+        with open("hotel_sum.txt", "w", encoding="utf-8") as file:
+            file.write(str(sum[0]))
+    else:
+        update_status_label(f"Сумма за отель '{hotel}' не найдена.", color="coral3")
 
 
 def save_id_hotel():

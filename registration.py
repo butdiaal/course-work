@@ -12,6 +12,13 @@ def open_tour_window(user_id):
         print(f"Ошибка при запуске скрипта: {e}")
 
 
+def open_admin_window():
+    try:
+        os.system("python admin.py")
+    except OSError as e:
+        print(f"Ошибка при запуске скрипта: {e}")
+
+
 def db_connection():
     conn = sqlite3.connect('tourist.db')
     return conn
@@ -58,13 +65,21 @@ def validate_email(email):
     return None
 
 
+def display_status(label, text, color, duration=3000):
+    if isinstance(label, ctk.CTkLabel):  # Проверка, что это виджет
+        label.configure(text=text, text_color=color)
+        if duration:
+            app.after(duration, lambda: label.configure(text=""))
+    else:
+        print("Ошибка: передан неверный объект в display_status")
+
+
 def register_user():
     entries = [entry_surname, entry_name, entry_middlename, entry_login, entry_password, entry_phone, entry_email]
 
     if not are_fields_filled(entries):
-        registration_status.configure(text="Пожалуйста, заполните все поля", text_color="coral3")
+        display_status(registration_status, "Пожалуйста, заполните все поля", "coral3")
         return
-
     surname = entry_surname.get()
     name = entry_name.get()
     middlename = entry_middlename.get()
@@ -72,25 +87,16 @@ def register_user():
     password = entry_password.get()
     phone = entry_phone.get()
     email = entry_email.get()
-
     errors = (
         validate_name_fields(surname, name, middlename)
         or validate_login_password(login, password)
         or validate_phone(phone)
         or validate_email(email)
     )
-
     if errors:
-        registration_status.configure(text=errors, text_color="coral3")
+        display_status(registration_status, errors, "coral3")
         return
-    entries = [entry_surname, entry_name, entry_middlename, entry_login, entry_password, entry_phone, entry_email]
-
-    if not are_fields_filled(entries):
-        registration_status.configure(text="Пожалуйста, заполните все поля", text_color="coral3")
-        return
-
     print("Попытка регистрации:", (surname, name, middlename, login, password, phone, email))
-
     try:
         conn = db_connection()
         cursor = conn.cursor()
@@ -100,22 +106,22 @@ def register_user():
                        (surname, name, middlename, login, password, phone, email))
         conn.commit()
         conn.close()
-        registration_status.configure(text="Регистрация успешна", text_color="palegreen3")
+        display_status(registration_status, "Регистрация успешна", "palegreen3")
         app.after(1000, show_login_frame)
+        reset_frame()
     except sqlite3.IntegrityError as e:
         print("Ошибка интеграции:", e)
-        registration_status.configure(text="Логин или телефон уже заняты", text_color="coral3")
+        display_status(registration_status, "Логин или телефон уже заняты", "coral3")
     except Exception as e:
         print("Общая ошибка:", e)
-        registration_status.configure(text="Не удалось зарегистрироваться. Попробуйте позже", text_color="coral3")
+        display_status(registration_status, "Не удалось зарегистрироваться. Попробуйте позже", "coral3")
 
 
 def login_user():
     entries = [entry_login_login, entry_password_login]
 
     if not are_fields_filled(entries):
-        login_status.configure(text="Пожалуйста, заполните все поля",
-                               text_color="coral3")
+        display_status(login_status, "Пожалуйста, заполните все поля", "coral3")
         return
 
     login = entry_login_login.get()
@@ -127,14 +133,24 @@ def login_user():
         SELECT * FROM app_user WHERE login = ? AND password = ?''',
                    (login, password))
     user = cursor.fetchone()
+    cursor.execute('''
+            SELECT role FROM app_user WHERE login = ? AND password = ?''',
+                   (login, password))
+    role = cursor.fetchone()
     conn.close()
 
     if user:
-        login_status.configure(text="Вход успешен", text_color="palegreen3")
+        display_status(login_status, "Вход успешен", "palegreen3")
         user_id = user[0]
-        app.after(1000, lambda: [app.destroy(), open_tour_window(user_id)])
+        role_user = role[0]
+        if role_user == 'Админ':
+            app.after(1000, lambda: [app.destroy(), open_admin_window()])
+        elif role_user == 'Пользователь':
+            app.after(1000, lambda: [app.destroy(), open_tour_window(user_id)])
+        else:
+            pass
     else:
-        login_status.configure(text="Неверный логин или пароль", text_color="coral3")
+        display_status(login_status, "Неверный логин или пароль", "coral3")
 
 
 def show_login_frame():
@@ -154,7 +170,8 @@ def ensure_phone_prefix(event):
 
 
 app = ctk.CTk()
-app.iconbitmap("jolly.ico")
+icon_path = "jolly.ico"
+app.iconbitmap(icon_path)
 app.title("JollyJourney - Вход/Регистрация")
 app.geometry("400x600")
 ctk.set_appearance_mode("system")
@@ -216,3 +233,14 @@ ctk.CTkButton(frame_registration, text="Уже есть аккаунт? Войд
               font=("Arial", 14), command=show_login_frame).pack(pady=10)
 
 show_login_frame()
+
+
+def reset_frame():
+    entry_surname.set("")
+    entry_name.set("")
+    entry_middlename.set("")
+    entry_login.set("")
+    entry_password.set("")
+    entry_phone.set("")
+    entry_email.set("")
+

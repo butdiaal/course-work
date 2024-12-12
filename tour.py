@@ -2,8 +2,8 @@ import sqlite3
 import customtkinter as ctk
 from CTkSpinbox import *
 import openpyxl
+import subprocess
 import sys
-import os
 
 app = ctk.CTk()
 icon_path = "jolly.ico"
@@ -21,14 +21,25 @@ days_var = ctk.StringVar()
 sum_var = ctk.StringVar()
 hotel_sum = ctk.StringVar()
 route_sum = ctk.StringVar()
+payment_status_var = ctk.StringVar()
 
 
 def open_hotel_window():
-    os.system("python hotel.py")
+    app.withdraw()
+    subprocess.run([sys.executable, "hotel.py"])
+    restore_main_window()
 
 
 def open_route_window():
-    os.system("python route.py")
+    app.withdraw()
+    subprocess.run([sys.executable, "route.py"])
+    restore_main_window()
+
+
+def restore_main_window():
+    app.deiconify()
+    app.after(0, lambda: app.state('zoomed'))
+    app.update_idletasks()
 
 
 def main():
@@ -100,6 +111,7 @@ def update_hotel_var():
     total_sum()
     route_var.set("")
     update_route_var()
+    update_days_spinbox_state()
 
 
 def update_route_var():
@@ -116,6 +128,7 @@ def update_route_var():
         route_var.set("")
 
     total_sum()
+    update_days_spinbox_state()
 
 
 def on_hotel_button_click():
@@ -124,6 +137,9 @@ def on_hotel_button_click():
 
 
 def on_route_button_click():
+    if not hotel_var.get():
+        update_status_label("Выбор рейса доступен после выбора отеля.", color="coral3")
+        return False
     open_route_window()
     update_route_var()
 
@@ -133,20 +149,80 @@ def update_days_var():
     total_sum()
 
 
+def open_payment_window():
+    if validate_inputs():
+        payment_window = ctk.CTkToplevel(app)
+        payment_window.title("JollyJourney - Оплата")
+        payment_window.geometry("300x200")
+        payment_window.attributes("-topmost", True)
+
+        payment_label = ctk.CTkLabel(payment_window, text=f"Сумма к оплате: {sum_var.get()} руб.", font=("Arial", 14))
+        payment_label.pack(pady=20)
+
+        def process_payment():
+            update_status_label("Ваша путевка плачена", color="palegreen3")
+            payment_status_var.set("Оплачено")
+            payment_window.destroy()
+
+        payment_button = ctk.CTkButton(payment_window, text="Оплатить", fg_color='skyblue3', hover_color="skyblue4",
+                                       command=process_payment)
+        payment_button.pack(pady=20, side=ctk.LEFT)
+
+        close_button = ctk.CTkButton(payment_window, text="Назад", fg_color='skyblue3', hover_color="skyblue4",
+                                     font=("Arial", 13), command=payment_window.destroy)
+        close_button.pack(pady=10, side=ctk.LEFT)
+    else:
+        update_status_label("Пожалуйста, заполните все данные перед оплатой.", color="coral3")
+
+
 def total_sum():
     try:
         fsum = int(route_sum.get()) if route_sum.get() else 0
         ssum = int(hotel_sum.get()) if hotel_sum.get() else 0
         day = int(days_var.get()) if days_var.get() else 0
-        if day != 0:
+        if day > 0:
             total = fsum + (ssum * day)
             sum_var.set(str(total))
+        else:
+            sum_var.set(str(fsum))
     except ValueError:
         sum_var.set("Ошибка расчета")
 
 
+def validate_inputs():
+    try:
+        days = int(days_var.get())
+    except ValueError:
+        days = 0
+
+    if not hotel_var.get():
+        update_status_label("Пожалуйста, выберите отель.", color="coral3")
+        return False
+    elif not route_var.get():
+        update_status_label("Пожалуйста, выберите маршрут.", color="coral3")
+        return False
+    elif days <= 0:
+        update_status_label("Пожалуйста, укажите длительность поездки (целое число больше 0).", color="coral3")
+        return False
+
+    return True
+
+
+def update_status_label(message, color="black", timeout=3000):
+    status_label.configure(text=message, text_color=color)
+    app.after(timeout, lambda: status_label.configure(text=""))
+
+
+def update_days_spinbox_state():
+    if hotel_var.get() and route_var.get():
+        days_spinbox.configure(state="normal")
+    else:
+        days_spinbox.configure(state="disabled")
+
+
 def update_sum():
     total_sum()
+
 
 conn = sqlite3.connect('tourist.db')
 cursor = conn.cursor()
@@ -192,13 +268,13 @@ route_lb.pack(padx=21, pady=0.5, side=ctk.TOP)
 frame_days = ctk.CTkFrame(master=frame)
 frame_days.pack(pady=10, padx=30, fill='x', side=ctk.TOP, expand=True)
 
-days_label = ctk.CTkLabel(frame_days, text="Длительность поездки:", font=("Arial", 14))
+days_label = ctk.CTkLabel(frame_days, text="Длительность в днях:", font=("Arial", 14))
 days_label.pack(padx=21, pady=0.5, side=ctk.LEFT)
 
-days_spinbox = CTkSpinbox(frame_days, start_value=0, min_value=0, max_value=30, scroll_value=2, font=("Arial", 12))
+days_spinbox = CTkSpinbox(frame_days, start_value=0, min_value=0, max_value=30, scroll_value=2,
+                          font=("Arial", 12), state="disabled",
+                          command=lambda e: (update_days_var(), update_sum()))
 days_spinbox.pack(padx=40, pady=0.5, side=ctk.RIGHT)
-
-days_spinbox.configure(command=lambda e: (update_days_var(), update_sum()))
 
 sum_frame = ctk.CTkFrame(master=frame)
 sum_frame.pack(pady=10, padx=30, fill='x', side=ctk.TOP, expand=True)
@@ -208,6 +284,20 @@ sum_label.pack(padx=21, pady=0.5, side=ctk.LEFT)
 
 sum_lb = ctk.CTkLabel(sum_frame, textvariable=sum_var, font=("Arial", 12))
 sum_lb.pack(padx=(21, 90), pady=0.5, side=ctk.RIGHT)
+
+payment_frame = ctk.CTkFrame(master=frame)
+payment_frame.pack(pady=10, padx=30, fill='x', side=ctk.TOP, expand=True)
+
+payment_status_label = ctk.CTkLabel(payment_frame, text="Статус оплаты:", font=("Arial", 14))
+payment_status_label.pack(padx=21, pady=0.5, side=ctk.LEFT)
+
+status_display = ctk.CTkLabel(payment_frame, textvariable=payment_status_var, font=("Arial", 11))
+status_display.pack(padx=(21, 90), pady=0.5, side=ctk.LEFT)
+
+pay_button_main = ctk.CTkButton(payment_frame, text="Оплатить", fg_color="skyblue3", hover_color="skyblue4",
+                                font=("Arial", 14), command=open_payment_window)
+
+pay_button_main.pack(padx=21, pady=0.5, side=ctk.RIGHT)
 
 status_label = ctk.CTkLabel(app, text="", font=("Arial", 11))
 status_label.pack(pady=5)
@@ -266,23 +356,26 @@ def get_all():
     route = route_var.get()
     days = days_var.get()
     summa = sum_var.get()
+    payment = payment_status_var.get()
 
     if hotel == "" and route == "" and days == "":
-        status_label.configure(text="Пожалуйста, выберите отель, рейс и длительность поездки.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите отель, рейс и длительность поездки.", color="coral3")
     elif hotel == "" and route == "":
-        status_label.configure(text="Пожалуйста, выберите отель и рейс.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите отель и рейс.", color="coral3")
     elif hotel == "" and days == "":
-        status_label.configure(text="Пожалуйста, выберите отель и длительность поездки.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите отель и длительность поездки.", color="coral3")
     elif route == "" and days == "":
-        status_label.configure(text="Пожалуйста, выберите рейс и длительность поездки.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите рейс и длительность поездки.", color="coral3")
     elif hotel == "":
-        status_label.configure(text="Пожалуйста, выберите отель.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите отель.", color="coral3")
     elif route == "":
-        status_label.configure(text="Пожалуйста, выберите рейс.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите рейс.", color="coral3")
     elif days == "":
-        status_label.configure(text="Пожалуйста, выберите длительность поездки.", text_color="coral3")
+        update_status_label("Пожалуйста, выберите длительность поездки.", color="coral3")
+    elif payment == "Не оплачено":
+        update_status_label("Пожалуйста, оплатите поездку.", color="coral3")
     else:
-        status_label.configure(text="Все данные успешно выбраны", text_color="palegreen3")
+        update_status_label("Все данные успешно выбраны", color="palegreen3")
         load_user_travels()
 
 
@@ -294,10 +387,7 @@ def database():
     user = user_var.get()
 
     if not hotel or not route or not duration_trip or not total_sum or not user:
-        status_label.configure(
-            text="Не возможно сохранить. Проверьте данные!",
-            text_color="coral3"
-        )
+        print("Не возможно сохранить. Проверьте данные!")
         return
 
     try:
@@ -344,55 +434,33 @@ def export_to_excel(data, filename="tours.xlsx"):
         print(f"Ошибка при экспорте в Excel: {e}")
 
 
-def collect_data_for_export():
-    user = user_var.get()
-    try:
-        with sqlite3.connect('tourist.db') as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                '''
-                SELECT h.title_hotel, r.DT_depature, t.duration_trip, t.total_sum, t.id_user
-                FROM tour t
-                LEFT JOIN hotel h ON t.id_hotel = h.id_hotel
-                LEFT JOIN route r ON t.id_route = r.id_route
-                WHERE t.id_user = ?
-                ORDER BY t.id_tour ASC
-                ''',
-                (user,)
-            )
-            data = cursor.fetchall()
-            return data
-    except sqlite3.Error as e:
-        print(f"Ошибка при получении данных: {e}")
-        return []
-
-
 def reset_frame():
     hotel_var.set("")
     route_var.set("")
     days_spinbox.set(0)
     sum_var.set("")
+    payment_status_var.set("Не оплачено")
     update_route_var()
     update_hotel_var()
     update_days_var()
 
 
 def all():
-    get_all()
-    database()
-    data = collect_data_for_export()
-    if data:
-        export_to_excel(data)
+    payment = payment_status_var.get()
+    if payment == 'Оплачено':
+        get_all()
+        database()
+        reset_frame()
+        app.update()
+        load_user_travels()
     else:
-        print("Нет данных для экспорта в Excel")
-    reset_frame()
-    app.update()
-    load_user_travels()
+        update_status_label("Пожалуйста, оплатите поездку.", color="coral3")
 
 
 if __name__ == "__main__":
     main()
     load_user_travels()
+    payment_status_var.set("Не оплачено")
     submit_button = ctk.CTkButton(app, text="Подтвердить сохранение", fg_color='skyblue3',
                                   hover_color="skyblue4", width=200, command=all)
     submit_button.pack(pady=20, side=ctk.BOTTOM)
