@@ -75,18 +75,21 @@ def display_status(label, text, color, duration=3000):
 
 
 def register_user():
-    entries = [entry_surname, entry_name, entry_middlename, entry_login, entry_password, entry_phone, entry_email]
+    entries = [entry_surname, entry_name, entry_login, entry_password, entry_phone, entry_email]
 
     if not are_fields_filled(entries):
-        display_status(registration_status, "Пожалуйста, заполните все поля", "coral3")
+        display_status(registration_status, "Пожалуйста, заполните все обязательные поля", "coral3")
         return
+
     surname = entry_surname.get()
     name = entry_name.get()
-    middlename = entry_middlename.get()
+    middlename = entry_middlename.get() if entry_middlename.get() else "Отсутствует"
     login = entry_login.get()
     password = entry_password.get()
     phone = entry_phone.get()
     email = entry_email.get()
+
+    # Валидация
     errors = (
         validate_name_fields(surname, name, middlename)
         or validate_login_password(login, password)
@@ -96,13 +99,14 @@ def register_user():
     if errors:
         display_status(registration_status, errors, "coral3")
         return
+
     print("Попытка регистрации:", (surname, name, middlename, login, password, phone, email))
     try:
         conn = db_connection()
         cursor = conn.cursor()
         cursor.execute('''
-                INSERT INTO app_user (surname, name, middlename, login, password, phone_number, email) 
-                VALUES (?, ?, ?, ?, ?, ?, ?)''',
+            INSERT INTO app_user (surname, name, middlename, login, password, phone_number, email) 
+            VALUES (?, ?, ?, ?, ?, ?, ?)''',
                        (surname, name, middlename, login, password, phone, email))
         conn.commit()
         conn.close()

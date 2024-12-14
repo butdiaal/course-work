@@ -223,7 +223,8 @@ edit_button.grid(row=0, column=1, padx=10, pady=5)
 delete_button = ctk.CTkButton(button_frame, text="Удалить запись", command=delete_record)
 delete_button.grid(row=0, column=2, padx=10, pady=5)
 
-export_button = ctk.CTkButton(button_frame, text="Экспорт в Excel", command=export_popular_routes_to_excel)
+export_button = ctk.CTkButton(button_frame, text="Экспорт в Excel Популярных направлений",
+                              command=export_popular_routes_to_excel)
 export_button.grid(row=0, column=3, padx=10, pady=5)
 
 status_label = ctk.CTkLabel(root, text="", font=("Arial", 12), text_color="palegreen3")

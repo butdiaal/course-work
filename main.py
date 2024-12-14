@@ -16,7 +16,7 @@ cursor.execute('''
         "login"	TEXT NOT NULL UNIQUE,
         "password"	TEXT NOT NULL,
         "phone_number"	TEXT UNIQUE,
-        "email"	REAL UNIQUE,
+        "email"	TEXT UNIQUE,
         "role"	TEXT NOT NULL DEFAULT 'Пользователь',
         PRIMARY KEY("id_user" AUTOINCREMENT),
         CHECK(LENGTH("password") >= 6)
@@ -88,6 +88,7 @@ cursor.execute('''
         "distance"	INTEGER NOT NULL,
         "sum"	INTEGER NOT NULL,
         PRIMARY KEY("id_route" AUTOINCREMENT),
+        CONSTRAINT "distance" FOREIGN KEY("distance") REFERENCES "distance"("id_distance") ON UPDATE CASCADE,
         CHECK("sum" > 0)
     ) ''')
 conn.commit()
@@ -100,6 +101,7 @@ cursor.execute('''
         "duration_trip"	INTEGER NOT NULL,
         "total_sum"	INTEGER NOT NULL,
         "id_user"	INTEGER NOT NULL,
+        "DT_pay"	DATETIME NOT NULL,
         PRIMARY KEY("id_tour" AUTOINCREMENT),
         CONSTRAINT "id_hotel" FOREIGN KEY("id_hotel") REFERENCES "hotel"("id_hotel") ON UPDATE CASCADE,
         CONSTRAINT "id_route" FOREIGN KEY("id_route") REFERENCES "route"("id_route") ON UPDATE CASCADE,

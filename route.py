@@ -47,9 +47,9 @@ def update_air_combobox():
     air_combobox.configure(values=get_airport())
     company_label.configure(text=company_var)
     summa_var.set("")
-
-    get_air_hotel()
-    get_summa()
+    if date_var.get() != "" and time_var.get() != "":
+        get_air_hotel()
+        get_summa()
 
 
 def get_air_hotel():
@@ -334,20 +334,21 @@ def get_all():
     sdate = sdate_var.get()
     stime = stime_var.get()
     air = air_var.get()
-    company = company_var.get()
     summa = summa_var.get()
-    departure_datetime = datetime.strptime(f"{sdate_var.get()} {stime_var.get()}", "%Y-%m-%d %H:%M")
-    if departure_datetime < datetime.now():
-        update_status_label("Дата и время вылета не могут быть в прошлом.", color="coral3")
-        return
-    if not sdate or not stime:
-        update_status_label("Дата и время прилета не рассчитаны.", color="coral3")
-        return
-    if not summa or summa == "Ошибка расчета":
-        update_status_label("Сумма не рассчитана.", color="coral3")
-        return
     if not date and not time and not air:
         update_status_label("Пожалуйста, выберите дату, время и аэропорт.", color="coral3")
+        try:
+            departure_datetime = datetime.strptime(f"{sdate} {stime}", "%Y-%m-%d %H:%M")
+            if departure_datetime < datetime.now():
+                update_status_label("Дата и время прилета не могут быть в прошлом.", color="coral3")
+                return
+        except ValueError as e:
+            print(f"Ошибка: {e}")
+            return
+
+        if not summa or summa == "Ошибка расчета":
+            update_status_label("Сумма не рассчитана.", color="coral3")
+            return
     elif not date and not time:
         update_status_label("Пожалуйста, выберите дату и время.", color="coral3")
     elif not date and not air:
@@ -366,32 +367,44 @@ def get_all():
 
 
 def save_route():
-    departure_dt = f"{date_var.get()} {time_var.get()}"
-    arrival_dt = f"{sdate_var.get()} {stime_var.get()}"
-    route_distance = int(distance_var.get())
-    route_sum = int(float(summa_var.get()))
+    try:
+        route_distance = distance_var.get()
+        if not route_distance or not route_distance.isdigit():
+            raise ValueError("Расстояние не указано или неверно.")
+        route_distance = int(route_distance)
 
-    cursor.execute("SELECT id_route FROM route WHERE DT_depature = ? AND DT_arrival = ? AND distance = ? AND sum = ?",
-                   (departure_dt, arrival_dt, route_distance, route_sum))
-    id = cursor.fetchone()
+        route_sum = int(float(summa_var.get()))
+        departure_dt = f"{date_var.get()} {time_var.get()}"
+        arrival_dt = f"{sdate_var.get()} {stime_var.get()}"
 
-    if id is not None:
-        id_route.set(id[0])
+        cursor.execute(
+            "SELECT id_route FROM route WHERE DT_depature = ? AND DT_arrival = ? AND distance = ? AND sum = ?",
+            (departure_dt, arrival_dt, route_distance, route_sum)
+        )
+        id = cursor.fetchone()
+
+        if id is not None:
+            id_route.set(id[0])
+    except ValueError as e:
+        print(f"Ошибка сохранения маршрута: {e}")
 
 
 def save_datetime_sum():
-    departure_dt = f"{date_var.get()} {time_var.get()}"
-    arrival_dt = f"{sdate_var.get()} {stime_var.get()}"
-    with open("datetime.txt", "w", encoding="utf-8") as file:
-        file.write(f'{departure_dt} - {arrival_dt}')
+    try:
+        departure_dt = f"{date_var.get()} {time_var.get()}"
+        arrival_dt = f"{sdate_var.get()} {stime_var.get()}"
+        with open("datetime.txt", "w", encoding="utf-8") as file:
+            file.write(f'{departure_dt} - {arrival_dt}')
 
-    route_sum = int(float(summa_var.get()))
-    with open("route_sum.txt", "w", encoding="utf-8") as file:
-        file.write(str(route_sum))
+        route_sum = int(float(summa_var.get()))
+        with open("route_sum.txt", "w", encoding="utf-8") as file:
+            file.write(str(route_sum))
 
-    id = id_route.get()
-    with open("route_id.txt", "w", encoding="utf-8") as file:
-        file.write(str(id))
+        id = id_route.get()
+        with open("route_id.txt", "w", encoding="utf-8") as file:
+            file.write(str(id))
+    except ValueError as e:
+        print(f"Ошибка сохранения маршрута: {e}")
 
 
 def button_back():
@@ -403,8 +416,6 @@ def all():
     database()
     save_route()
     save_datetime_sum()
-    with open("selected_hotel.txt", "w", encoding="utf-8") as file:
-        file.write("")
 
 if __name__ == '__main__':
     buttons_frame = ctk.CTkFrame(app)

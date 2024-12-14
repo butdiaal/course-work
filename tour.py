@@ -1,5 +1,6 @@
 import sqlite3
 import customtkinter as ctk
+from datetime import datetime
 from CTkSpinbox import *
 import openpyxl
 import subprocess
@@ -310,11 +311,10 @@ def load_user_travels():
     user = user_var.get()
     try:
         with sqlite3.connect('tourist.db') as conn:
-            cursor = conn.cursor()
             cursor.execute(
                 '''
                 SELECT t.id_tour, h.title_hotel AS hotel_name, r.DT_depature AS route_name, 
-                       t.duration_trip, t.total_sum
+                       t.duration_trip, t.total_sum, t.DT_pay
                 FROM tour t
                 LEFT JOIN hotel h ON t.id_hotel = h.id_hotel
                 LEFT JOIN route r ON t.id_route = r.id_route
@@ -325,16 +325,17 @@ def load_user_travels():
             )
             tours = cursor.fetchall()
             if tours:
-                for idx, (id_tour, hotel_name, route_name, duration, total_sum) in enumerate(tours, start=1):
+                for idx, (id_tour, hotel_name, route_name, duration, total_sum, dt_pay) in enumerate(tours, start=1):
                     tour_frame = ctk.CTkFrame(master=all_travel_frame, corner_radius=5)
                     tour_frame.pack(pady=5, padx=5, fill="x", expand=True)
 
                     tour_info = (
                         f"Путевка №{idx} \n"
-                        f"Отель: {hotel_name} \a"
+                        f"Отель: {hotel_name} \n"
                         f"Рейс: {route_name} \n"
-                        f"Длительность: {duration} дней \a"
-                        f"Итоговая сумма: {total_sum} руб."
+                        f"Длительность: {duration} дней \n"
+                        f"Итоговая сумма: {total_sum} руб. \n"
+                        f"Дата покупки: {dt_pay}"
                     )
                     tour_label = ctk.CTkLabel(master=tour_frame, text=tour_info, font=("Arial", 12), anchor="center")
                     tour_label.pack(padx=10, pady=10, fill="x")
@@ -385,6 +386,7 @@ def database():
     duration_trip = days_var.get()
     total_sum = sum_var.get()
     user = user_var.get()
+    dt_pay = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     if not hotel or not route or not duration_trip or not total_sum or not user:
         print("Не возможно сохранить. Проверьте данные!")
@@ -395,10 +397,10 @@ def database():
             cursor = conn.cursor()
             cursor.execute(
                 '''
-                INSERT INTO tour (id_hotel, id_route, duration_trip, total_sum, id_user)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO tour (id_hotel, id_route, duration_trip, total_sum, id_user, DT_pay)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ''',
-                (hotel, route, duration_trip, total_sum, user)
+                (hotel, route, duration_trip, total_sum, user, dt_pay)
             )
             conn.commit()
             print("Данные успешно сохранены в базу!")
@@ -453,8 +455,10 @@ def all():
         reset_frame()
         app.update()
         load_user_travels()
+        with open("selected_hotel.txt", "w", encoding="utf-8") as file:
+            file.write("")
     else:
-        update_status_label("Пожалуйста, оплатите поездку.", color="coral3")
+        get_all()
 
 
 if __name__ == "__main__":
