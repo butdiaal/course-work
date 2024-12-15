@@ -136,8 +136,8 @@ def create_calendar_button(master, date_var):
         def select_date(date):
             date_var.set(f"{date[2]}-{date[1]:02d}-{date[0]:02d}")
             selected_date = f"{date[2]}-{date[1]:02d}-{date[0]:02d}"
-            if datetime.strptime(selected_date, "%Y-%m-%d").date() < datetime.now().date():
-                status_label.configure(text="Нельзя выбрать прошедшую дату.", text_color="coral3")
+            if datetime.strptime(selected_date, "%Y-%m-%d").date() < datetime.now().date():                     
+                update_status_label("Нельзя выбрать прошедшую дату.", color="coral3")
             else:
                 date_var.set(selected_date)
                 time_var.set("")

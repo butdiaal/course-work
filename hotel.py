@@ -83,6 +83,17 @@ def combined_update():
     update_hotel_combobox()
 
 
+def update_city_combobox():
+    selected_country = country_var.get()
+    if selected_country:
+        cities = get_cities(selected_country)
+        city_var.set("")
+        city_combobox.configure(values=cities)
+    else:
+        city_var.set("")
+        city_combobox.configure(values=[])
+
+
 def update_status_label(message, color="black", timeout=3000):
     status_label.configure(text=message, text_color=color)
     app.after(timeout, lambda: status_label.configure(text=""))
@@ -96,12 +107,8 @@ id_hotel = ctk.StringVar()
 
 
 def on_country_change(*args):
-    selected_country = country_var.get()
-    if selected_country:
-        cities = get_cities(selected_country)
-        city_combobox.configure(values=cities)
-    else:
-        city_combobox.configure(values=[])
+    combined_update()
+    update_city_combobox()
 
 country_var.trace_add("write", on_country_change)
 

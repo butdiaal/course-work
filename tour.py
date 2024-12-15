@@ -190,6 +190,17 @@ def total_sum():
         sum_var.set("Ошибка расчета")
 
 
+def total_sum():
+    try:
+        fsum = int(route_sum.get()) if route_sum.get() else 0
+        ssum = int(hotel_sum.get()) if hotel_sum.get() else 0
+        day = int(days_var.get()) if days_var.get() else 1
+        total = fsum + (ssum * day)
+        sum_var.set(str(total))
+    except ValueError:
+        sum_var.set("Ошибка расчета")
+
+
 def validate_inputs():
     try:
         days = int(days_var.get())
@@ -377,6 +388,8 @@ def get_all():
         update_status_label("Пожалуйста, оплатите поездку.", color="coral3")
     else:
         update_status_label("Все данные успешно выбраны", color="palegreen3")
+        with open("selected_hotel.txt", "w", encoding="utf-8") as file:
+            file.write("")
         load_user_travels()
 
 
@@ -455,8 +468,6 @@ def all():
         reset_frame()
         app.update()
         load_user_travels()
-        with open("selected_hotel.txt", "w", encoding="utf-8") as file:
-            file.write("")
     else:
         get_all()
 
