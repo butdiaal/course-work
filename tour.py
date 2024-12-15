@@ -24,6 +24,8 @@ hotel_sum = ctk.StringVar()
 route_sum = ctk.StringVar()
 payment_status_var = ctk.StringVar()
 
+conn = sqlite3.connect('tourist.db')
+
 
 def open_hotel_window():
     app.withdraw()
@@ -167,11 +169,11 @@ def open_payment_window():
 
         payment_button = ctk.CTkButton(payment_window, text="Оплатить", fg_color='skyblue3', hover_color="skyblue4",
                                        command=process_payment)
-        payment_button.pack(pady=20, side=ctk.LEFT)
+        payment_button.pack(padx=20, pady=20, side=ctk.LEFT)
 
         close_button = ctk.CTkButton(payment_window, text="Назад", fg_color='skyblue3', hover_color="skyblue4",
                                      font=("Arial", 13), command=payment_window.destroy)
-        close_button.pack(pady=10, side=ctk.LEFT)
+        close_button.pack(padx=20, pady=20, side=ctk.LEFT)
     else:
         update_status_label("Пожалуйста, заполните все данные перед оплатой.", color="coral3")
 
