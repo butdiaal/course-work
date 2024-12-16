@@ -66,7 +66,7 @@ def validate_email(email):
 
 
 def display_status(label, text, color, duration=3000):
-    if isinstance(label, ctk.CTkLabel):  # Проверка, что это виджет
+    if isinstance(label, ctk.CTkLabel):
         label.configure(text=text, text_color=color)
         if duration:
             app.after(duration, lambda: label.configure(text=""))
@@ -89,7 +89,6 @@ def register_user():
     phone = entry_phone.get()
     email = entry_email.get()
 
-    # Валидация
     errors = (
         validate_name_fields(surname, name, middlename)
         or validate_login_password(login, password)

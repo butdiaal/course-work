@@ -152,7 +152,7 @@ def export_popular_routes_to_excel():
             JOIN 
                 route r ON t.id_route = r.id_route
             JOIN 
-                distance d ON ci.id_city = d.id_city  -- Используем city для связи с distance
+                distance d ON ci.id_city = d.id_city  
             GROUP BY 
                 c.title_country, ci.title_city, h.title_hotel
             ORDER BY 
