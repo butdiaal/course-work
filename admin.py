@@ -84,7 +84,7 @@ def save_record(entries, form_window):
     if selected_record:
         update_values = tuple(values) + (selected_record[0],)
         query = f"UPDATE {current_table} SET {', '.join([f'{col} = ?' for col in columns])} WHERE rowid = ?"
-    else:  # Если это добавление
+    else:
         query = f"INSERT INTO {current_table} ({', '.join(columns)}) VALUES ({', '.join(['?' for _ in columns])})"
         update_values = tuple(values)
 

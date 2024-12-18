@@ -320,10 +320,19 @@ def database():
             raise ValueError("Расстояние и сумма должны быть положительными числами.")
 
         with conn:
+            route_exists = conn.execute("""
+                SELECT COUNT(*) FROM route WHERE DT_depature = ? AND DT_arrival = ? AND distance = ? AND sum = ?
+            """, (departure_dt, arrival_dt, route_distance, route_sum)).fetchone()[0]
+
+            if route_exists:
+                print("Этот рейс уже существует. Не добавляем в базу данных.")
+                return
+
             conn.execute("""
-                    INSERT INTO route (DT_depature, DT_arrival, distance, sum)
-                    VALUES (?, ?, ?, ?)
-                """, (departure_dt, arrival_dt, route_distance, route_sum))
+                INSERT INTO route (DT_depature, DT_arrival, distance, sum)
+                VALUES (?, ?, ?, ?)
+            """, (departure_dt, arrival_dt, route_distance, route_sum))
+
     except Exception as e:
         print(e)
 

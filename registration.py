@@ -147,9 +147,9 @@ def login_user():
         user_id = user[0]
         role_user = role[0]
         if role_user == 'Админ':
-            app.after(1000, lambda: [app.destroy(), open_admin_window()])
+            app.after(300, lambda: [app.destroy(), open_admin_window()])
         elif role_user == 'Пользователь':
-            app.after(1000, lambda: [app.destroy(), open_tour_window(user_id)])
+            app.after(300, lambda: [app.destroy(), open_tour_window(user_id)])
         else:
             pass
     else:
@@ -176,7 +176,7 @@ app = ctk.CTk()
 icon_path = "jolly.ico"
 app.iconbitmap(icon_path)
 app.title("JollyJourney - Вход/Регистрация")
-app.geometry("400x600")
+app.after(0, lambda: app.state('zoomed'))
 ctk.set_appearance_mode("system")
 
 

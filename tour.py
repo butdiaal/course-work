@@ -163,9 +163,10 @@ def open_payment_window():
         payment_label.pack(pady=20)
 
         def process_payment():
-            update_status_label("Ваша путевка плачена", color="palegreen3")
+            update_status_label("Ваша путевка оплачена", color="palegreen3")
             payment_status_var.set("Оплачено")
             payment_window.destroy()
+            disable_widgets_after_payment()
 
         payment_button = ctk.CTkButton(payment_window, text="Оплатить", fg_color='skyblue3', hover_color="skyblue4",
                                        command=process_payment)
@@ -201,6 +202,19 @@ def total_sum():
         sum_var.set(str(total))
     except ValueError:
         sum_var.set("Ошибка расчета")
+
+
+def disable_widgets_after_payment():
+    if payment_status_var.get() == "Оплачено":
+        hotel_button.configure(state="disabled")
+        route_button.configure(state="disabled")
+        days_spinbox.configure(state="disabled")
+    else:
+        hotel_button.configure(state="normal")
+        if hotel_var.get():
+            route_button.configure(state="normal")
+        else:
+            route_button.configure(state="disabled")
 
 
 def validate_inputs():
@@ -244,7 +258,7 @@ cursor = conn.cursor()
 strip_frame = ctk.CTkFrame(master=app, fg_color="skyblue3", height=150)
 strip_frame.pack(pady=10, padx=30, fill='both', side=ctk.TOP)
 
-label = ctk.CTkLabel(strip_frame, text="Выбор туристической путевки", font=("Arial", 30))
+label = ctk.CTkLabel(strip_frame, text="Выбор туристической путевки", text_color="white", font=("Arial", 30))
 label.place(relx=0.5, rely=0.5, anchor="center")
 
 all_travel_frame = ctk.CTkScrollableFrame(master=app, width=300, height=500)
@@ -285,7 +299,7 @@ frame_days.pack(pady=10, padx=30, fill='x', side=ctk.TOP, expand=True)
 days_label = ctk.CTkLabel(frame_days, text="Длительность в днях:", font=("Arial", 14))
 days_label.pack(padx=21, pady=0.5, side=ctk.LEFT)
 
-days_spinbox = CTkSpinbox(frame_days, start_value=0, min_value=0, max_value=30, scroll_value=2,
+days_spinbox = CTkSpinbox(frame_days, start_value=1, min_value=0, max_value=30, scroll_value=2,
                           font=("Arial", 12), state="disabled",
                           command=lambda e: (update_days_var(), update_sum()))
 days_spinbox.pack(padx=40, pady=0.5, side=ctk.RIGHT)
@@ -470,6 +484,9 @@ def all():
         reset_frame()
         app.update()
         load_user_travels()
+        hotel_button.configure(state="enabled")
+        route_button.configure(state="enabled")
+        days_spinbox.configure(state="enabled")
     else:
         get_all()
 
