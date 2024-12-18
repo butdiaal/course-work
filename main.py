@@ -97,7 +97,7 @@ cursor.execute('''
     CREATE TABLE IF NOT EXISTS "tour" (
         "id_tour"	INTEGER,
         "id_hotel"	INTEGER NOT NULL,
-        "id_route"	INTEGER NOT NULL UNIQUE,
+        "id_route"	INTEGER NOT NULL,
         "duration_trip"	INTEGER NOT NULL,
         "total_sum"	INTEGER NOT NULL,
         "id_user"	INTEGER NOT NULL,
@@ -110,5 +110,19 @@ cursor.execute('''
         CHECK("total_sum" > 0)
     )''')
 conn.commit()
+
+cursor.execute("SELECT * FROM users WHERE login = ?", ('admin',))
+result = cursor.fetchone()
+
+if result is None:
+    cursor.execute(
+        "INSERT INTO users (login, password, role) VALUES (?, ?, ?)",
+        ('admin', 'admin2024', 'Админ')
+    )
+    print("Администратор добавлен.")
+else:
+    print("Администратор уже существует.")
+conn.commit()
+
 conn.close()
 
