@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import customtkinter as ctk
 from tkinter import ttk
@@ -173,7 +174,7 @@ def export_popular_routes_to_excel():
         df_routes.to_excel("popular_routes.xlsx", sheet_name="Популярные маршруты", index=False)
 
         update_status("Успешно", "Данные экспортированы в файл popular_routes.xlsx")
-
+        os.startfile('popular_routes.xlsx')
     except Exception as e:
         update_status("Ошибка", f"Не удалось экспортировать данные: {e}")
 

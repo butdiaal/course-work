@@ -111,7 +111,7 @@ cursor.execute('''
     )''')
 conn.commit()
 
-cursor.execute("SELECT * FROM users WHERE login = ?", ('admin',))
+cursor.execute("SELECT * FROM app_user WHERE login = ?", ('admin',))
 result = cursor.fetchone()
 
 if result is None:
@@ -119,9 +119,8 @@ if result is None:
         "INSERT INTO users (login, password, role) VALUES (?, ?, ?)",
         ('admin', 'admin2024', 'Админ')
     )
-    print("Администратор добавлен.")
 else:
-    print("Администратор уже существует.")
+    pass
 conn.commit()
 
 conn.close()
